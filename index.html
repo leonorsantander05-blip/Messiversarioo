@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para ti, mi amor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #140407;
+      --bg-card: #26070e;
+      --accent-red: #e11d48;
+      --accent-glow: rgba(255, 51, 85, 0.65);
+      --gold: #e6b86a;
+      --cream: #f8f1e5;
+      --text-soft: #f5e2e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #420916 0%, #170408 55%, #0b0204 100%);
+      color: var(--text-soft);
+      font-family: 'Montserrat', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Capa de partículas / pétalos / corazones */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 14px;
+      background: radial-gradient(circle at 30% 30%, #ff6b8b, #881337);
+      border-radius: 80% 0 80% 0;
+      opacity: 0.42;
+      animation: fallPetal linear infinite;
+    }
+
+    @keyframes fallPetal {
+      0% {
+        transform: translateY(-20px) translateX(0) rotate(0deg);
+      }
+      100% {
+        transform: translateY(110vh) translateX(28px) rotate(360deg);
+      }
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -24px;
+      font-size: 16px;
+      animation: fallConfetti linear forwards;
+      opacity: 0.9;
+    }
+
+    @keyframes fallConfetti {
+      0% {
+        transform: translateY(-24px) rotate(0deg);
+      }
+      100% {
+        transform: translateY(110vh) rotate(540deg);
+      }
+    }
+
+    /* 1. PANTALLA DE HUELLA DACTILAR */
+    #stage {
+      position: relative;
+      z-index: 5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    #stage.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+
+    .script-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(3rem, 7.5vw, 4.6rem);
+      color: var(--cream);
+      font-weight: 400;
+      text-shadow: 0 4px 22px rgba(0, 0, 0, 0.7);
+    }
+
+    .fp-wrapper {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      margin: 34px auto 20px;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .progress-ring {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 4;
+    }
+
+    .ring-bg {
+      stroke: rgba(255, 255, 255, 0.14);
+    }
+
+    .ring-fill {
+      stroke: #ff2e55;
+      stroke-linecap: round;
+      stroke-dasharray: 408;
+      stroke-dashoffset: 408;
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+    }
+
+    #fp {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: transform 0.18s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    #fp.scanning {
+      transform: scale(0.96);
+      border-color: #ff3b5c;
+      background: rgba(255, 46, 85, 0.12);
+      box-shadow: 0 0 32px var(--accent-glow), inset 0 0 22px rgba(255, 46, 85, 0.35);
+    }
+
+    #fp.scanning svg {
+      stroke: #ff5c77;
+      filter: drop-shadow(0 0 8px rgba(255, 59, 92, 0.8));
+    }
+
+    #fp.unlocked {
+      border-color: #ff758f;
+      box-shadow: 0 0 42px rgba(255, 77, 109, 0.9);
+    }
+
+    #fp svg {
+      width: 66px;
+      height: 66px;
+      stroke: #f9dce2;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      transition: stroke 0.25s ease, filter 0.25s ease;
+    }
+
+    #hint {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.3rem;
+      color: #f7cdd6;
+      min-height: 1.8em;
+    }
+
+    #reveal {
+      margin-top: 8px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.45rem;
+      color: var(--cream);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.35s ease;
+    }
+
+    #reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 2. CONTENIDO PRINCIPAL */
+    #main-content {
+      display: none;
+      position: relative;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.85s ease;
+    }
+
+    #main-content.visible {
+      display: block;
+      opacity: 1;
+    }
+
+    section {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 64px 20px;
+      text-align: center;
+    }
+
+    /* Hero + Contador */
+    .hero-box {
+      padding: 40px 24px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(64, 10, 22, 0.78), rgba(20, 4, 7, 0.92));
+      border: 1px solid rgba(230, 184, 106, 0.25);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.6);
+    }
+
+    .hero-couple {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(3.5rem, 9.5vw, 5.5rem);
+      color: var(--cream);
+      line-height: 1.05;
+    }
+
+    .hero-couple span {
+      color: #ff4d6d;
+      font-size: 0.72em;
+      margin: 0 10px;
+    }
+
+    .hero-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.55rem;
+      color: #f4c7d1;
+      margin-top: 6px;
+    }
+
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(70px, 1fr));
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .counter-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px 8px;
+    }
+
+    .counter-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.8rem, 4.2vw, 2.6rem);
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .counter-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 4px;
+    }
+
+    .section-tag {
+      font-size: 0.72rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .section-heading {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2.5rem, 6.5vw, 3.8rem);
+      color: var(--cream);
+      margin-bottom: 22px;
+    }
+
+    /* Dedicatoria */
+    .dedication-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.38rem;
+      line-height: 1.78;
+      color: var(--text-soft);
+      max-width: 640px;
+      margin: 0 auto 22px;
+    }
+
+    .dedication-closing {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.4rem;
+      color: #ff94a8;
+    }
+
+    /* Galería 3 columnas */
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .photo-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      overflow: hidden;
+      padding-bottom: 12px;
+    }
+
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      display: block;
+      background: #3d0b16;
+    }
+
+    .photo-caption {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.08rem;
+      color: #f6d2da;
+      margin-top: 10px;
+      padding: 0 8px;
+    }
+
+    /* Línea del tiempo */
+    .timeline {
+      position: relative;
+      max-width: 640px;
+      margin: 28px auto 0;
+      padding-left: 30px;
+      border-left: 2px solid rgba(230, 184, 106, 0.35);
+      text-align: left;
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 28px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -37px;
+      top: 22px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+    }
+
+    .timeline-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #3d0b16;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .timeline-date {
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .timeline-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--cream);
+      margin: 3px 0 6px;
+    }
+
+    .timeline-desc {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #e8cbd2;
+    }
+
+    /* Sobre interactivo */
+    .envelope-container {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .envelope {
+      position: relative;
+      width: 290px;
+      height: 185px;
+      background: linear-gradient(145deg, #df9f3d, #aa6c18);
+      border-radius: 12px;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s ease;
+      overflow: hidden;
+    }
+
+    .envelope::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      border-left: 145px solid transparent;
+      border-right: 145px solid transparent;
+      border-top: 95px solid rgba(255, 232, 175, 0.26);
+    }
+
+    .envelope:hover {
+      transform: translateY(-4px);
+    }
+
+    .wax-seal {
+      position: relative;
+      z-index: 2;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #e11d48, #7f1d1d);
+      color: #ffe4e6;
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.8rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
+      border: 2px solid rgba(255, 228, 230, 0.35);
+    }
+
+    .envelope-hint {
+      margin-top: 14px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.15rem;
+      color: #f4c7d1;
+    }
+
+    .letter-sheet {
+      display: none;
+      position: relative;
+      max-width: 580px;
+      width: 100%;
+      margin-top: 24px;
+      background: var(--cream);
+      color: #2b1419;
+      padding: 34px 28px;
+      border-radius: 14px;
+      text-align: left;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7);
+      animation: popIn 0.4s ease;
+    }
+
+    .letter-sheet.open {
+      display: block;
+    }
+
+    .close-letter {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(136, 19, 55, 0.25);
+      background: transparent;
+      color: #881337;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .letter-sheet h3 {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.3rem;
+      color: #881337;
+      margin-bottom: 12px;
+    }
+
+    .letter-sheet p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+
+    .letter-sign {
+      text-align: right;
+      font-style: italic;
+      font-weight: 600;
+      color: #6b112b;
+    }
+
+    /* Reproductor "Nuestra canción" */
+    .song-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2.4rem, 6vw, 3.5rem);
+      color: var(--cream);
+      margin-bottom: 20px;
+    }
+
+    .player-card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .play-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      background: var(--gold);
+      color: #1e070c;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .player-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .player-kicker {
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .player-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      color: #ebd0d7;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.2s linear;
+    }
+
+    .player-time {
+      font-size: 0.75rem;
+      color: #d8bcc3;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .player-note {
+      margin-top: 12px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: #e6c4cc;
+    }
+
+    /* Cierre final */
+    .final-love {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(3.2rem, 8.5vw, 5rem);
+      color: var(--cream);
+      line-height: 1.12;
+    }
+
+    .final-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.32rem;
+      color: #f4cbd4;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .photos-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .counter-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .timeline-item {
+        flex-direction: column;
+      }
+      .timeline-thumb {
+        width: 100%;
+        height: 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="fx-layer" id="fxLayer"></div>
+
+  <!-- 1. DESBLOQUEO CON HUELLA -->
+  <div id="stage">
+    <h1 class="script-title">Para ti, mi amor</h1>
+
+    <div class="fp-wrapper" id="fpZone">
+      <svg class="progress-ring" viewBox="0 0 140 140">
+        <circle class="ring-bg" cx="70" cy="70" r="65" />
+        <circle class="ring-fill" id="progress" cx="70" cy="70" r="65" />
+      </svg>
+
+      <div id="fp" aria-label="Huella dactilar">
+        <svg viewBox="0 0 64 64">
+          <path d="M32 10c-11 0-19 8-19 19 0 12-3 21-8 27" />
+          <path d="M32 16c-7.5 0-13 5.5-13 13 0 10-2 18-6 24" />
+          <path d="M32 22c-4 0-7 3-7 7 0 8-1.5 14-4 19" />
+          <path d="M38 12c6 2 10 8 10 17 0 10 2 18 6 23" />
+          <path d="M32 28v10c0 6-2 11-5 15" />
+          <path d="M38 26c0 9 1 16 4 22" />
+        </svg>
+      </div>
+    </div>
+
+    <p id="hint">Mantén presionada la huella ❤️</p>
+    <div id="reveal">Bienvenido, amor</div>
+  </div>
+
+  <!-- 2. CONTENIDO PRINCIPAL -->
+  <main id="main-content">
+    <!-- Contador -->
+    <section>
+      <div class="hero-box">
+        <div class="hero-couple">Tú <span>y</span> Yo</div>
+        <div class="hero-sub">Feliz Messiversario mi vida</div>
+
+        <div class="counter-grid">
+          <div class="counter-item">
+            <div class="counter-num" id="days">0</div>
+            <div class="counter-label">Días</div>
+          </div>
+          <div class="counter-item">
+            <div class="counter-num" id="hours">00</div>
+            <div class="counter-label">Horas</div>
+          </div>
+          <div class="counter-item">
+            <div class="counter-num" id="minutes">00</div>
+            <div class="counter-label">Minutos</div>
+          </div>
+          <div class="counter-item">
+            <div class="counter-num" id="seconds">00</div>
+            <div class="counter-label">Segundos</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicatoria -->
+    <section>
+      
+      <h2 class="section-heading">Si supieras cuánto te amo...</h2>
+      <p class="dedication-text">
+  Si supieras lo mucho que te amo, lo importante que sos para mí y lo feliz que me hace tenerte en mi vida. A veces siento que las palabras se quedan cortas para explicar todo lo que provocás en mí. No sé cómo hacés, pero incluso en los días más normales conseguís hacerme sentir la chica más afortunada del mundo por tenerte.
+      </p>
+      <div class="dedication-closing">Feliz Tercer Mes Mi Amor.</div>
+    </section>
+
+
+    <!-- Carta en sobre -->
+    <section>
+      <div class="section-tag">Una carta</div>
+      <h2 class="section-heading">Ábrela despacio</h2>
+      <div class="envelope-container">
+        <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Abrir carta">
+          <div class="wax-seal">♥</div>
+        </div>
+        <div class="envelope-hint">Toca el sobre para abrir</div>
+
+        <div class="letter-sheet" id="letterSheet">
+          <button class="close-letter" id="closeLetter" aria-label="Cerrar carta">×</button>
+          <h3>Amor,</h3>
+          <p>
+        Quiero que sepas que me importa muchísimo lo nuestro, me importa cómo te sentís, lo que te pasa, tus preocupaciones y hasta esas cosas que a veces
+ no sabés cómo contarme quiero aprender a entenderte mejor, que podamos hablar sin miedo, que nunca sintamos que tenemos que guardarnos lo que nos duele y
+ que siempre encontremos una manera de cuidarnos mutuamente, mi vida, no tenés idea de lo mucho que adoro tu existencia, me encanta verte feliz, escucharte
+ hablar de las cosas que te gustan, verte emocionado y conocer cada vez más de tuuu, quiero que nunca dudes de que tenés a alguien que te admira, que está 
+orgullosa de tu y que desea verte cumplir cada una de las cosas que te proponés.
+          </p>
+          <div class="letter-sign">— Siempre tuya Luna Santander De Rios</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nuestra canción -->
+    <section>
+      <div class="section-tag">Para Tu</div>
+     <h2 class="song-title">Alma-3AM</h2>
+
+      <div class="player-card">
+        <button class="play-btn" id="playBtn" aria-label="Reproducir o pausar">▶</button>
+        <div class="player-meta">
+          <div class="player-kicker">para tu</div>
+          <div class="player-sub">Alma · 3AM</div>
+          <div class="progress-bar" id="songProgressBar">
+            <div class="progress-fill" id="songProgressFill"></div>
+          </div>
+          <div class="player-time">
+            <span id="currentTime">0:00</span>
+            <span id="durationTime">0:00</span>
+          </div>
+        </div>
+      </div>
+     <p class="player-note">— 3AM · Alma —</p>
+      <audio id="songAudio" src="assets/3am-alma.mp3" preload="metadata"></audio>
+    </section>
+
+    <!-- Cierre final -->
+    <section id="finalSection">
+      <div class="section-tag">Una última cosita...</div>
+      <div class="final-love">Te amo,<br>Mi amor.</div>
+      <p class="final-sub">Hoy, mañana, y todos los meses bonitos que nos queden.
+Si llegaste hasta acá, quiero que te quedes con algo: te amo
+Te amo por quien sos, por lo que compartimos y por todo lo que significás para mí, no necesitás ser perfecto, no necesitás tener siempre
+ las palabras correctas ni saber resolverlo todo, solamente quiero que seas vos, que podamos seguir conociéndonos y que nunca dejemos de 
+cuidar este amor tan lindo que estamos construyendo juntos.
+Y si alguna vez te preguntás cuánto te amo, volvé a esta página
+Porque aunque pasen los meses, los años y cambien muchísimas cosas, quiero que siempre tengas un pequeño lugar al que volver para recordar
+lo muchísimo que te ama tu niña 
+</p>Feliz 3 meses mi papiiita</p>
+
+    </section>
+  </main>
+
+  <script>
+    // 1. Pétalos decorativos de fondo
+    const fxLayer = document.getElementById('fxLayer');
+    for (let i = 0; i < 18; i++) {
+      const petal = document.createElement('div');
+      petal.className = 'petal';
+      petal.style.left = `${Math.random() * 100}%`;
+      petal.style.animationDuration = `${6 + Math.random() * 6}s`;
+      petal.style.animationDelay = `${Math.random() * 6}s`;
+      fxLayer.appendChild(petal);
+    }
+
+    // 2. Desbloqueo rápido con huella dactilar
+    const stage = document.getElementById('stage');
+    const fpZone = document.getElementById('fpZone');
+    const fp = document.getElementById('fp');
+    const hint = document.getElementById('hint');
+    const progress = document.getElementById('progress');
+    const reveal = document.getElementById('reveal');
+    const mainContent = document.getElementById('main-content');
+
+    const scanAudio = new Audio('assets/scan.m4a');
+    const failAudio = new Audio('assets/fail.m4a');
+    const completeAudio = new Audio('assets/complete.m4a');
+    scanAudio.loop = true;
+    scanAudio.preload = 'auto';
+    failAudio.preload = 'auto';
+    completeAudio.preload = 'auto';
+
+    const circumference = 408;
+    const holdDuration = 850; // rápido (0.85s) — ajustá si querés aún más rápido/lento
+    let startTime = null;
+    let rafId = null;
+    let unlocked = false;
+
+    function setRing(ratio) {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      progress.style.strokeDashoffset = circumference * (1 - clamped);
+    }
+
+    function updateHintByProgress(ratio) {
+      if (ratio < 0.35) {
+        hint.textContent = 'Escaneando...';
+      } else if (ratio < 0.72) {
+        hint.textContent = 'Verificando latidos ♥';
+      } else {
+        hint.textContent = 'Casi listo...';
+      }
+    }
+
+    function startHold(e) {
+      if (unlocked) return;
+      e.preventDefault();
+      fpZone.setPointerCapture?.(e.pointerId);
+
+      startTime = performance.now();
+      fp.classList.add('scanning');
+      hint.textContent = 'Escaneando...';
+      scanAudio.play().catch(() => {});
+
+      cancelAnimationFrame(rafId);
+      function tick(now) {
+        if (unlocked || startTime === null) return;
+        const ratio = (now - startTime) / holdDuration;
+        setRing(ratio);
+        updateHintByProgress(ratio);
+
+        if (ratio >= 1) {
+          completeUnlock();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function cancelHold() {
+      if (unlocked || startTime === null) return;
+      startTime = null;
+      cancelAnimationFrame(rafId);
+      fp.classList.remove('scanning');
+      setRing(0);
+      hint.textContent = 'Mantén presionada la huella ❤️';
+      scanAudio.pause();
+      scanAudio.currentTime = 0;
+      failAudio.play().catch(() => {});
+    }
+
+    function completeUnlock() {
+      unlocked = true;
+      startTime = null;
+      cancelAnimationFrame(rafId);
+      setRing(1);
+      fp.classList.remove('scanning');
+      fp.classList.add('unlocked');
+      hint.textContent = 'Huella reconocida ♥';
+      reveal.classList.add('show');
+
+      scanAudio.pause();
+      scanAudio.currentTime = 0;
+      completeAudio.play().catch(() => {});
+
+      setTimeout(() => {
+        stage.classList.add('hidden');
+        mainContent.classList.add('visible');
+      }, 550);
+    }
+
+    fpZone.addEventListener('pointerdown', startHold);
+    fpZone.addEventListener('pointerup', cancelHold);
+    fpZone.addEventListener('pointercancel', cancelHold);
+    fpZone.addEventListener('lostpointercapture', cancelHold);
+
+    // 3. Contador en tiempo real (cambiá por su fecha de inicio)
+   const startDate = new Date('2026-09-27T00:00:00');
+
+    function updateCounter() {
+      const now = new Date();
+      let diff = Math.max(0, now - startDate);
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      diff %= 1000 * 60 * 60 * 24;
+
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      diff %= 1000 * 60 * 60;
+
+      const minutes = Math.floor(diff / (1000 * 60));
+      diff %= 1000 * 60;
+
+      const seconds = Math.floor(diff / 1000);
+
+      document.getElementById('days').textContent = days;
+      document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+      document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+    }
+
+    updateCounter();
+    setInterval(updateCounter, 1000);
+
+    // 4. Sobre interactivo
+    const envelope = document.getElementById('envelope');
+    const letterSheet = document.getElementById('letterSheet');
+    const closeLetter = document.getElementById('closeLetter');
+
+    envelope.addEventListener('click', () => {
+      letterSheet.classList.toggle('open');
+    });
+
+    closeLetter.addEventListener('click', (e) => {
+      e.stopPropagation();
+      letterSheet.classList.remove('open');
+    });
+
+    // 5. Reproductor de canción
+    const songAudio = document.getElementById('songAudio');
+    const playBtn = document.getElementById('playBtn');
+    const songProgressBar = document.getElementById('songProgressBar');
+    const songProgressFill = document.getElementById('songProgressFill');
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationTimeEl = document.getElementById('durationTime');
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (songAudio.paused) {
+        songAudio.play().catch(() => {});
+        playBtn.textContent = '❚❚';
+      } else {
+        songAudio.pause();
+        playBtn.textContent = '▶';
+      }
+    });
+
+    songAudio.addEventListener('loadedmetadata', () => {
+      durationTimeEl.textContent = formatTime(songAudio.duration);
+    });
+
+    songAudio.addEventListener('timeupdate', () => {
+      currentTimeEl.textContent = formatTime(songAudio.currentTime);
+      if (songAudio.duration) {
+        songProgressFill.style.width = `${(songAudio.currentTime / songAudio.duration) * 100}%`;
+      }
+    });
+
+    songAudio.addEventListener('ended', () => {
+      playBtn.textContent = '▶';
+      songProgressFill.style.width = '0%';
+    });
+
+    songProgressBar.addEventListener('click', (e) => {
+      if (!songAudio.duration) return;
+      const rect = songProgressBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      songAudio.currentTime = ratio * songAudio.duration;
+    });
+
+    // 6. Confeti de corazones al llegar al cierre final
+    const finalSection = document.getElementById('finalSection');
+    let confettiTriggered = false;
+    const symbols = ['❤️', '♥', '💖', '🌹', '✨'];
+
+    function spawnConfetti() {
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.textContent = symbols[i % symbols.length];
+        el.style.left = `${Math.random() * 100}%`;
+        el.style.animationDuration = `${3.2 + Math.random() * 2.5}s`;
+        el.style.animationDelay = `${Math.random() * 1.4}s`;
+        fxLayer.appendChild(el);
+        setTimeout(() => el.remove(), 6500);
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !confettiTriggered) {
+            confettiTriggered = true;
+            spawnConfetti();
+          }
+        });
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(finalSection);
+  </script>
+</body>
+</html>
